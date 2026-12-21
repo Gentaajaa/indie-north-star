@@ -1,0 +1,11 @@
+# Secrets
+.env
+
+# Logs
+logs/
+
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
