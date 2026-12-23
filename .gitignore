@@ -9,3 +9,6 @@ logs/
 
 # Python cache
 __pycache__/
+
+# Editor settings
+.vscode/
