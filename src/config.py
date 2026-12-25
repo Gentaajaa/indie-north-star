@@ -10,3 +10,4 @@ SQL_SERVER = os.getenv("SQL_SERVER")
 SQL_DATABASE = os.getenv("SQL_DATABASE")
 SQL_DRIVER = os.getenv("SQL_DRIVER")
 USER_AGENT = os.getenv("USER_AGENT")
+WATCHLIST_PATH = PROJECT_ROOT / "config" / "watchlist.csv"

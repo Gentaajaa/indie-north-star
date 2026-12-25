@@ -1,3 +1,4 @@
+import time
 import pandas as pd
 import requests
 
@@ -6,6 +7,7 @@ from src import config
 BASE_URL = "https://www.cheapshark.com/api/1.0"
 HEADERS = {"User-Agent": config.USER_AGENT}
 TIMEOUT = 30
+REQUEST_DELAY = 1
 
 def get_stores():
     """Return all CheapShark stores as a DataFrame shaped like stg.cheapshark_stores."""
@@ -22,8 +24,30 @@ def get_stores():
     })
     return df[["store_id", "store_name", "is_active"]]
 
+def get_game_map(steam_app_ids):
+    """Translate Steam App IDs into CheapShark game IDs, shaped like stg.cheapshark_game_map."""
+    rows = []
+
+    for steam_app_id in steam_app_ids:
+        response = requests.get(
+            f"{BASE_URL}/games",
+            params={"steamAppID": steam_app_id},
+            headers=HEADERS,
+            timeout=TIMEOUT,
+        )
+        response.raise_for_status()
+        results = response.json()
+
+        cheapshark_game_id = results[0]["gameID"] if results else None
+        rows.append({
+            "steam_app_id": str(steam_app_id),
+            "cheapshark_game_id": cheapshark_game_id,
+        })
+
+        time.sleep(REQUEST_DELAY)
+
+    return pd.DataFrame(rows)
+
 if __name__ == "__main__":
-    stores = get_stores()
-    print(stores.head(10))
-    print(f"\nTotal stores: {len(stores)}")
-    print(f"\nColumn types:\n{stores.dtypes}")
+    game_map = get_game_map([1145360, 413150, 367520])
+    print(game_map)

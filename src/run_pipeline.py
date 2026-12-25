@@ -1,6 +1,7 @@
 from src.db import get_engine
-from src.extract_cheapshark import get_stores
+from src.extract_cheapshark import get_game_map, get_stores
 from src.load import finish_run, load_to_staging, start_run
+from src.watchlist import load_watchlist
 
 def main():
     engine = get_engine()
@@ -10,6 +11,11 @@ def main():
     try:
         stores = get_stores()
         rows_loaded += load_to_staging(stores, "cheapshark_stores", run_id, engine)
+        
+        steam_app_ids = load_watchlist()
+        game_map = get_game_map(steam_app_ids)
+        rows_loaded += load_to_staging(game_map, "cheapshark_game_map", run_id, engine)
+        
         
         finish_run(engine, run_id, "success", rows_loaded)
         print(f"Run {run_id} success: {rows_loaded} rows loaded")
