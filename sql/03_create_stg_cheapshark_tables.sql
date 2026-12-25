@@ -48,7 +48,7 @@ IF OBJECT_ID ('stg.cheapshark_deals') IS NULL
 BEGIN
 	CREATE TABLE stg.cheapshark_deals (
 		run_id INT NOT NULL,
-		cheap_game_id NVARCHAR(20) NOT NULL,
+		cheapshark_game_id NVARCHAR(20) NOT NULL,
 		deal_id NVARCHAR(200) NOT NULL,
 		store_id NVARCHAR(10) NULL,
 		sale_price NVARCHAR(20) NULL,

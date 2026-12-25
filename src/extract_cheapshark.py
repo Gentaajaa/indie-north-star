@@ -48,6 +48,51 @@ def get_game_map(steam_app_ids):
 
     return pd.DataFrame(rows)
 
+PRICE_COLUMNS = ["cheapshark_game_id", "steam_app_id", "cheapest_price", "cheapest_price_unix"]
+DEAL_COLUMNS = ["cheapshark_game_id", "deal_id", "store_id", "sale_price", "retail_price", "savings"]
+
+def get_game_details(cheapshark_game_ids):
+    """Return two DataFrames: cheapest price ever per game, and current deals per store."""
+    price_rows = []
+    deal_rows = []
+    
+    for game_id in cheapshark_game_ids:
+        response = requests.get(
+            f"{BASE_URL}/games",
+            params={"id": game_id},
+            headers=HEADERS,
+            timeout=TIMEOUT,
+        )
+        response.raise_for_status()
+        data = response.json()
+        
+        info = data.get("info", {})
+        cheapest = data.get("cheapestPriceEver", {})
+        
+        price_rows.append({
+            "cheapshark_game_id": str(game_id),
+            "steam_app_id": info.get("steamAppID"),
+            "cheapest_price": cheapest.get("price"),
+            "cheapest_price_unix": cheapest.get("date"),
+        })
+        
+        for deal in data.get("deals", []):
+            deal_rows.append({
+                "cheapshark_game_id": str(game_id),
+                "deal_id": deal.get("dealID"),
+                "store_id": deal.get("storeID"),
+                "sale_price": deal.get("price"),
+                "retail_price": deal.get("retailPrice"),
+                "savings": deal.get("savings"),
+            })
+        time.sleep(REQUEST_DELAY)
+    
+    prices = pd.DataFrame(price_rows, columns=PRICE_COLUMNS)
+    deals = pd.DataFrame(deal_rows, columns=DEAL_COLUMNS)
+    return prices, deals
+
 if __name__ == "__main__":
-    game_map = get_game_map([1145360, 413150, 367520])
-    print(game_map)
+    prices, deals = get_game_details(["196149"])
+    print(prices)
+    print()
+    print(deals)
