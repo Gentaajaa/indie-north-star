@@ -2,6 +2,7 @@ from src.db import get_engine
 from src.extract_cheapshark import get_game_details, get_game_map, get_stores
 from src.load import finish_run, load_to_staging, start_run
 from src.watchlist import load_watchlist
+from src.extract_steam import get_app_details
 
 
 def main():
@@ -21,6 +22,11 @@ def main():
         prices, deals = get_game_details(cheapshark_game_ids)
         rows_loaded += load_to_staging(prices, "cheapshark_price_history", run_id, engine)
         rows_loaded += load_to_staging(deals, "cheapshark_deals", run_id, engine)
+        
+        details, genres, categories = get_app_details(steam_app_ids)
+        rows_loaded += load_to_staging(details, "steam_app_details", run_id, engine)
+        rows_loaded += load_to_staging(genres, "steam_app_genres", run_id, engine)
+        rows_loaded += load_to_staging(categories, "steam_app_categories", run_id, engine)
 
         finish_run(engine, run_id, "success", rows_loaded)
         print(f"Run {run_id} success: {rows_loaded} rows loaded")
