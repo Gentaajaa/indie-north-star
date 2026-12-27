@@ -29,10 +29,10 @@ def main():
         rows_loaded += load_to_staging(categories, "steam_app_categories", run_id, engine)
         
         reviews = get_reviews(steam_app_ids)
-        rows_loaded = load_to_staging(reviews, "steam_reviews", run_id, engine)
+        rows_loaded += load_to_staging(reviews, "steam_reviews", run_id, engine)
         
         players = get_players(steam_app_ids)
-        rows_loaded = load_to_staging(players, "steam_players", run_id, engine)
+        rows_loaded += load_to_staging(players, "steam_players", run_id, engine)
 
         finish_run(engine, run_id, "success", rows_loaded)
         print(f"Run {run_id} success: {rows_loaded} rows loaded")
