@@ -1,3 +1,4 @@
+import json
 import time
 
 import pandas as pd
@@ -6,6 +7,8 @@ import requests
 from src import config
 
 APP_DETAILS_URL = "https://store.steampowered.com/api/appdetails"
+REVIEWS_URL = "https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/"
+PLAYERS_URL = "https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/"
 HEADERS = {"User-Agent": config.USER_AGENT}
 TIMEOUT = 30
 REQUEST_DELAY = 1.5
@@ -16,8 +19,16 @@ DETAIL_COLUMNS = [
     "price_final_cents", "discount_percent", "metacritic_score",
     "recommendations_total", "release_date_text", "coming_soon",
 ]
+
+REVIEW_COLUMNS = [
+    "steam_app_id", "total_reviews", "total_positive",
+    "total_negative", "review_score", "review_score_desc",
+]
+
 GENRE_COLUMNS = ["steam_app_id", "genre_id", "genre_name"]
 CATEGORY_COLUMNS = ["steam_app_id", "category_id", "category_name"]
+PLAYER_COLUMNS = ["steam_app_id", "player_count", "api_result"]
+
 
 def get_app_details(steam_app_ids):
     """Return three DataFrames: game details, game-genre pairs, game-category pairs."""
@@ -80,10 +91,67 @@ def get_app_details(steam_app_ids):
     categories = pd.DataFrame(category_rows, columns=CATEGORY_COLUMNS)
     return details, genres, categories
 
+def get_reviews(steam_app_ids):
+    """Return review summary per game, shaped like stg.steam_reviews."""
+    rows = []
+    
+    for steam_app_id in steam_app_ids:
+        input_json = {
+            "appid": steam_app_id,
+            "num_per_page": 0,
+            "languages": ["all"],
+        }
+        response = requests.get(
+            REVIEWS_URL,
+            params={"input_json": json.dumps(input_json)},
+            headers=HEADERS,
+            timeout=TIMEOUT,
+        )
+        response.raise_for_status()
+        
+        summary = response.json().get("response", {}).get("query_summary", {})
+        
+        rows.append({
+            "steam_app_id": steam_app_id,
+            "total_reviews": summary.get("total_reviews"),
+            "total_positive": summary.get("total_positive"),
+            "total_negative": summary.get("total_negative"),
+            "review_score": summary.get("review_score"),
+            "review_score_desc": summary.get("review_score_desc"),
+        })
+        time.sleep(REQUEST_DELAY)
+        
+    return pd.DataFrame(rows, columns=REVIEW_COLUMNS)
+
+def get_players(steam_app_ids):
+    """Return current player count per game, shaped like stg.steam_players."""
+    rows = []
+    
+    for steam_app_id in steam_app_ids:
+        response = requests.get(
+            PLAYERS_URL,
+            params={"appid": steam_app_id},
+            headers=HEADERS,
+            timeout=TIMEOUT,
+        )
+        
+        if response.status_code == 404:
+            data = {}
+        else:
+            response.raise_for_status()
+            data = response.json().get("response", {})
+
+        rows.append({
+            "steam_app_id": steam_app_id,
+            "player_count": data.get("player_count"),
+            "api_result": data.get("result"),
+        })
+        
+        time.sleep(REQUEST_DELAY)
+        
+    return pd.DataFrame(rows, columns=PLAYER_COLUMNS)
+
 if __name__ == "__main__":
-    details, genres, categories = get_app_details([1145360])
-    print(details.T)
+    print(get_reviews([1145360]))
     print()
-    print(genres)
-    print()
-    print(categories)
+    print(get_players([1145360]))
