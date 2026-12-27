@@ -2,9 +2,9 @@ import json
 import time
 
 import pandas as pd
-import requests
 
 from src import config
+from src.http_client import get_session
 
 APP_DETAILS_URL = "https://store.steampowered.com/api/appdetails"
 REVIEWS_URL = "https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/"
@@ -12,6 +12,7 @@ PLAYERS_URL = "https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPl
 HEADERS = {"User-Agent": config.USER_AGENT}
 TIMEOUT = 30
 REQUEST_DELAY = 1.5
+SESSION = get_session()
 
 DETAIL_COLUMNS = [
     "steam_app_id", "success", "app_type", "game_name", "is_free",
@@ -37,7 +38,7 @@ def get_app_details(steam_app_ids):
     category_rows = []
     
     for steam_app_id in steam_app_ids:
-        response = requests.get(
+        response = SESSION.get(
             APP_DETAILS_URL,
             params={"appids": steam_app_id, "cc": "us", "l": "english"},
             headers=HEADERS,
@@ -101,7 +102,7 @@ def get_reviews(steam_app_ids):
             "num_per_page": 0,
             "languages": ["all"],
         }
-        response = requests.get(
+        response = SESSION.get(
             REVIEWS_URL,
             params={"input_json": json.dumps(input_json)},
             headers=HEADERS,
@@ -128,7 +129,7 @@ def get_players(steam_app_ids):
     rows = []
     
     for steam_app_id in steam_app_ids:
-        response = requests.get(
+        response = SESSION.get(
             PLAYERS_URL,
             params={"appid": steam_app_id},
             headers=HEADERS,

@@ -1,17 +1,18 @@
 import time
 import pandas as pd
-import requests
 
 from src import config
+from src.http_client import get_session
 
 BASE_URL = "https://www.cheapshark.com/api/1.0"
 HEADERS = {"User-Agent": config.USER_AGENT}
 TIMEOUT = 30
 REQUEST_DELAY = 1
+SESSION = get_session()
 
 def get_stores():
     """Return all CheapShark stores as a DataFrame shaped like stg.cheapshark_stores."""
-    responses = requests.get(f"{BASE_URL}/stores", headers=HEADERS, timeout=TIMEOUT)
+    responses = SESSION.get(f"{BASE_URL}/stores", headers=HEADERS, timeout=TIMEOUT)
     responses.raise_for_status()
     
     data = responses.json()
@@ -29,7 +30,7 @@ def get_game_map(steam_app_ids):
     rows = []
 
     for steam_app_id in steam_app_ids:
-        response = requests.get(
+        response = SESSION.get(
             f"{BASE_URL}/games",
             params={"steamAppID": steam_app_id},
             headers=HEADERS,
@@ -57,7 +58,7 @@ def get_game_details(cheapshark_game_ids):
     deal_rows = []
     
     for game_id in cheapshark_game_ids:
-        response = requests.get(
+        response = SESSION.get(
             f"{BASE_URL}/games",
             params={"id": game_id},
             headers=HEADERS,
